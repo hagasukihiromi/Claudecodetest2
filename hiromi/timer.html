@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<title>タイマー</title>
+<style>
+  body {
+    font-family: -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    background: #1a1a1a;
+    color: #fff;
+  }
+  #display {
+    font-size: 8rem;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 2rem;
+  }
+  .inputs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+  input {
+    width: 4rem;
+    padding: 0.5rem;
+    font-size: 1.2rem;
+    text-align: center;
+    border: 1px solid #444;
+    background: #222;
+    color: #fff;
+    border-radius: 4px;
+  }
+  .buttons {
+    display: flex;
+    gap: 0.75rem;
+  }
+  button {
+    padding: 0.6rem 1.5rem;
+    font-size: 1rem;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    background: #2563eb;
+    color: #fff;
+  }
+  button:hover { background: #1d4ed8; }
+  button.secondary { background: #444; }
+  button.secondary:hover { background: #555; }
+  #display.done { color: #ef4444; }
+</style>
+</head>
+<body>
+  <div id="display">00:00</div>
+  <div class="inputs">
+    <input id="min" type="number" min="0" max="999" value="5" placeholder="分">
+    <span style="align-self:center">分</span>
+    <input id="sec" type="number" min="0" max="59" value="0" placeholder="秒">
+    <span style="align-self:center">秒</span>
+  </div>
+  <div class="buttons">
+    <button id="start">開始</button>
+    <button id="pause" class="secondary">一時停止</button>
+    <button id="reset" class="secondary">リセット</button>
+  </div>
+
+<script>
+const display = document.getElementById('display');
+const minInput = document.getElementById('min');
+const secInput = document.getElementById('sec');
+const startBtn = document.getElementById('start');
+const pauseBtn = document.getElementById('pause');
+const resetBtn = document.getElementById('reset');
+
+let remaining = 0;
+let intervalId = null;
+let endTime = 0;
+
+function format(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+}
+
+function render() {
+  display.textContent = format(Math.max(0, remaining));
+}
+
+function tick() {
+  remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+  render();
+  if (remaining <= 0) {
+    clearInterval(intervalId);
+    intervalId = null;
+    display.classList.add('done');
+    new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=').play().catch(()=>{});
+    if (Notification.permission === 'granted') {
+      new Notification('タイマー終了');
+    }
+  }
+}
+
+startBtn.addEventListener('click', () => {
+  if (intervalId) return;
+  if (remaining <= 0) {
+    const m = parseInt(minInput.value, 10) || 0;
+    const s = parseInt(secInput.value, 10) || 0;
+    remaining = m * 60 + s;
+  }
+  if (remaining <= 0) return;
+  display.classList.remove('done');
+  endTime = Date.now() + remaining * 1000;
+  tick();
+  intervalId = setInterval(tick, 250);
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission();
+  }
+});
+
+pauseBtn.addEventListener('click', () => {
+  if (!intervalId) return;
+  clearInterval(intervalId);
+  intervalId = null;
+  remaining = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
+  render();
+});
+
+resetBtn.addEventListener('click', () => {
+  clearInterval(intervalId);
+  intervalId = null;
+  remaining = 0;
+  display.classList.remove('done');
+  render();
+});
+
+render();
+</script>
+</body>
+</html>
